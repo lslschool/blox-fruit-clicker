@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Blox Fruit Clicker - Beli Edition</title>
+    <style>
+        :root {
+            --common: #bdc3c7; --uncommon: #2ecc71; --rare: #3498db;
+            --legendary: #f1c40f; --mythic: #9b59b6; --gun-color: #e67e22;
+            --beli-color: #2ecc71;
+        }
+        body {
+            background: #0d1117; color: white; font-family: 'Segoe UI', sans-serif;
+            margin: 0; display: flex; flex-direction: column; align-items: center;
+            overflow-x: hidden; padding-bottom: 50px;
+        }
+
+        #auth-screen {
+            position: fixed; top:0; left:0; width:100%; height:100%; background:#0d1117;
+            z-index:9999; display:flex; justify-content:center; align-items:center;
+        }
+        .auth-box { background:#161b22; padding:30px; border-radius:15px; border:2px solid #30363d; text-align:center; width: 320px; }
+        .auth-box input { padding:12px; border-radius:5px; border:1px solid #30363d; background:#0d1117; color:white; margin:10px 0; width: 90%; }
+        .auth-box button { background: #238636; color: white; border: none; padding: 12px; width: 98%; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .auth-box p { font-size: 0.9rem; margin-top: 15px; }
+        .auth-box span { color: #58a6ff; cursor: pointer; text-decoration: underline; }
+
+        .stats {
+            position: fixed; top: 0; background: #161b22; width: 100%;
+            text-align: center; padding: 10px; border-bottom: 3px solid #30363d; z-index: 1000;
+        }
+        .logout-btn {
+            background: #f85149; color: white; border: none; padding: 4px 8px;
+            border-radius: 4px; cursor: pointer; font-size: 0.7rem; margin-left: 10px;
+        }
+        .container { margin-top: 150px; text-align: center; width: 95%; max-width: 1400px; }
+        
+        #shop-modal {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 1000px; height: 80vh; background: #0d1117; border: 2px solid #30363d;
+            border-radius: 20px; z-index: 2000; box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            padding: 20px; overflow-y: auto;
+        }
+        .shop-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; padding-bottom: 10px; }
+        .close-btn { background: #f85149; border: none; color: white; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        
+        #open-shop-btn {
+            background: #238636; color: white; border: none; padding: 15px 30px; 
+            border-radius: 10px; font-size: 1.2rem; cursor: pointer; margin-top: 20px;
+            font-weight: bold; transition: 0.3s;
+        }
+
+        .main-layout { display: flex; flex-direction: column; gap: 30px; margin-top: 20px; }
+        .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; margin-top: 15px; }
+        
+        .item { background: #21262d; padding: 15px; border-radius: 10px; border-bottom: 4px solid var(--common); transition: 0.3s; text-align: center; }
+        .item img { width: 85px; height: 85px; margin-bottom: 10px; border-radius: 8px; object-fit: contain; background: transparent; }
+        .item b { display: block; height: 35px; overflow: hidden; margin-bottom: 5px; }
+        .item button {
+            background: #238636; border: none; color: white; padding: 8px;
+            width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px;
+        }
+        .item button:disabled { background: #484f58; cursor: not-allowed; opacity: 0.6; }
+
+        #click-btn {
+            background: #1c2128 url('https://static.wikia.nocookie.net/blox-fruits/images/1/1b/Money_Beli.png') no-repeat center;
+            background-size: 70%;
+            width: 180px; height: 180px;
+            border-radius: 50%; border: 6px solid var(--beli-color);
+            cursor: pointer; margin-bottom: 10px; transition: 0.1s;
+            box-shadow: 0 0 35px rgba(46, 204, 113, 0.3);
+            outline: none;
+        }
+        #click-btn:active { transform: scale(0.92); box-shadow: 0 0 15px rgba(46, 204, 113, 0.5); }
+        
+        .rebirth-btn { background: #f85149; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-box" id="login-area">
+            <h2>Login</h2>
+            <input type="text" id="login-user" placeholder="Username">
+            <input type="password" id="login-pass" placeholder="Password">
+            <button onclick="handleLogin()">Login</button>
+            <p>Don't have an account? <span onclick="switchAuth('reg')">Register</span></p>
+        </div>
+        <div class="auth-box" id="reg-area" style="display:none">
+            <h2>Registration</h2>
+            <input type="text" id="reg-user" placeholder="New Username">
+            <input type="password" id="reg-pass" placeholder="New Password">
+            <button onclick="handleRegister()">Register</button>
+            <p>Already have an account? <span onclick="switchAuth('login')">Login</span></p>
+        </div>
+    </div>
+
+    <div class="stats">
+        <h1 style="margin:0">Beli: <span id="money">0</span></h1>
+        <p style="margin:5px 0">
+            User: <b id="display-user">...</b> 
+            <button class="logout-btn" onclick="signOut()">Sign Out</button> 
+            | Click: <span id="pwr">1</span> | Auto: <span id="auto">0</span>/s | Multi: <span id="boost">1.0</span>x
+        </p>
+    </div>
+
+    <div class="container">
+        <button id="click-btn" onclick="handleManualClick()"></button>
+        <br>
+        <button id="open-shop-btn" onclick="toggleShop(true)">🛒 OPEN SHOP</button>
+        
+        <div id="rebirth-area" style="display:none; background:#2d1b1b; padding:15px; margin-top:25px; border-radius:10px; border: 1px solid #f85149;">
+            <h3 style="margin-top:0">REBIRTH READY!</h3>
+            <button class="rebirth-btn" onclick="rebirth()">REBIRTH (+0.5x Multiplier)</button>
+        </div>
+    </div>
+
+    <div id="shop-modal">
+        <div class="shop-header">
+            <h2 style="color: #58a6ff; margin: 0;">📦 BLOX SHOP</h2>
+            <button class="close-btn" onclick="toggleShop(false)">X</button>
+        </div>
+        <div class="main-layout">
+            <div class="shop-box"><h3>🍎 Fruits</h3><div class="shop" id="fruit-shop"></div></div>
+            <div class="shop-box"><h3>⚔️ Swords</h3><div class="shop" id="sword-shop"></div></div>
+            <div class="shop-box"><h3>🔫 Guns</h3><div class="shop" id="gun-shop"></div></div>
+        </div>
+    </div>
+
+    <script>
+        let money = 0; let basePower = 1; let autoPower = 0; let boost = 1.0; let owned = []; 
+        let currentUser = ""; let currentPass = "";
+
+        const images = {
+            "Rocket": "https://static.wikia.nocookie.net/blox-fruits/images/1/1a/Rocket_Fruit_Icon.png",
+            "Spin": "https://static.wikia.nocookie.net/blox-fruits/images/f/f0/Spin_Fruit_Icon.png",
+            "Flame": "https://static.wikia.nocookie.net/blox-fruits/images/d/df/Flame_Fruit_Icon.png",
+            "Ice": "https://static.wikia.nocookie.net/blox-fruits/images/6/6d/Ice_Fruit_Icon.png",
+            "Buddha": "https://static.wikia.nocookie.net/blox-fruits/images/2/23/Buddha_Fruit_Icon.png",
+            "Control": "https://static.wikia.nocookie.net/blox-fruits/images/d/db/Control_Fruit_Icon.png",
+            "Dragon": "https://static.wikia.nocookie.net/blox-fruits/images/3/30/Dragon_Fruit_Icon.png",
+            "Kitsune": "https://static.wikia.nocookie.net/blox-fruits/images/d/df/Kitsune_Fruit_Icon.png",
+            "Katana": "https://static.wikia.nocookie.net/blox-fruits/images/7/77/Katana_Icon.png",
+            "Dark Blade V1": "https://static.wikia.nocookie.net/blox-fruits/images/b/ba/Dark_Blade_Icon.png",
+            "Soul Guitar": "https://static.wikia.nocookie.net/blox-fruits/images/0/01/Soul_Guitar_Icon.png"
+        };
+
+        // --- MANA SHU FUNKSIYA HATONI TOGIRLAYDI ---
+        function updateStatsOnly() {
+            document.getElementById('money').innerText = formatMoney(money);
+            document.getElementById('pwr').innerText = formatMoney(basePower * boost);
+            document.getElementById('auto').innerText = formatMoney(autoPower * boost);
+            document.getElementById('boost').innerText = boost.toFixed(1);
+            document.getElementById('rebirth-area').style.display = money >= 1e15 ? 'block' : 'none';
+            
+            // Tugmalarni disabled qilish (qayta chizmasdan)
+            const btns = document.querySelectorAll('.shop button');
+            btns.forEach(btn => {
+                const cost = parseFloat(btn.getAttribute('data-cost'));
+                if (cost) btn.disabled = (money < cost);
+            });
+        }
+
+        function switchAuth(type) {
+            document.getElementById('login-area').style.display = type === 'login' ? 'block' : 'none';
+            document.getElementById('reg-area').style.display = type === 'reg' ? 'block' : 'none';
+        }
+
+        function handleRegister() {
+            let user = document.getElementById('reg-user').value.trim();
+            let pass = document.getElementById('reg-pass').value.trim();
+            if(user.length < 2 || pass.length < 2) return alert("Fill all!");
+            if(localStorage.getItem('blox_save_' + user)) return alert("Taken!");
+            let data = { money: 0, basePower: 1, autoPower: 0, boost: 1.0, owned: [], pass: pass };
+            localStorage.setItem('blox_save_' + user, JSON.stringify(data));
+            alert("Success!"); switchAuth('login');
+        }
+
+        function handleLogin() {
+            let user = document.getElementById('login-user').value.trim();
+            let pass = document.getElementById('login-pass').value.trim();
+            let saved = localStorage.getItem('blox_save_' + user);
+            if(!saved) return alert("No user!");
+            let d = JSON.parse(saved);
+            if(d.pass !== pass) return alert("Wrong!");
+            currentUser = user; currentPass = pass;
+            money = d.money; basePower = d.basePower; autoPower = d.autoPower; boost = d.boost || 1.0; owned = d.owned || [];
+            document.getElementById('display-user').innerText = currentUser;
+            document.getElementById('auth-screen').style.display = "none";
+            updateStatsOnly();
+        }
+
+        function signOut() { saveData(); location.reload(); }
+        function saveData() {
+            if(!currentUser) return;
+            let data = { money, basePower, autoPower, boost, owned, pass: currentPass };
+            localStorage.setItem('blox_save_' + currentUser, JSON.stringify(data));
+        }
+
+        function formatMoney(num) {
+            if (num < 1000) return Math.floor(num).toString();
+            const units = ["K", "M", "B", "T", "Qa", "Qi"];
+            let i = -1; let n = num;
+            while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+            return n.toFixed(2) + units[i];
+        }
+
+        const fruitList = [
+            { name: "Rocket", r: "common" }, { name: "Spin", r: "common" }, { name: "Spring", r: "common" },
+            { name: "Chop", r: "common" }, { name: "Spike", r: "common" }, { name: "Smoke", r: "common" },
+            { name: "Flame", r: "uncommon" }, { name: "Eagle", r: "uncommon" }, { name: "Ice", r: "uncommon" }, { name: "Dark", r: "uncommon" },
+            { name: "Light", r: "rare" }, { name: "Rubber", r: "rare" }, { name: "Magma", r: "rare" }, { name: "Ghost", r: "rare" },
+            { name: "Quake", r: "rare" }, { name: "Love", r: "rare" }, { name: "Spider", r: "rare" },
+            { name: "Buddha", r: "legendary" }, { name: "Portal", r: "legendary" }, { name: "Pain", r: "legendary" },
+            { name: "Creation", r: "legendary" }, { name: "Blizzard", r: "legendary" }, { name: "Lightning", r: "legendary" }, { name: "Phoenix", r: "legendary" },
+            { name: "Shadow", r: "mythic" }, { name: "Gravity", r: "mythic" }, { name: "Venom", r: "mythic" }, { name: "Control", r: "mythic" },
+            { name: "Kitsune", r: "mythic" }, { name: "Tigr", r: "mythic" }, { name: "Yeti", r: "mythic" }, { name: "Mamoth", r: "mythic" },
+            { name: "Spirit", r: "mythic" }, { name: "Dragon", r: "mythic" }, { name: "Gas", r: "mythic" }
+        ];
+
+        const swordList = [
+            { name: "Katana", r: "common" }, { name: "Cutlass", r: "common" }, { name: "Dual Katana", r: "common" }, { name: "Iron Mace", r: "common" },
+            { name: "Triple Katana", r: "uncommon" }, { name: "Pipe", r: "uncommon" }, { name: "Bisento", r: "uncommon" },
+            { name: "Soul Cane", r: "rare" }, { name: "Saber", r: "rare" }, { name: "Rengoku", r: "rare" },
+            { name: "Shisui", r: "legendary" }, { name: "Saddi", r: "legendary" }, { name: "Wando", r: "legendary" }, { name: "Tushita", r: "legendary" }, { name: "Yama", r: "legendary" },
+            { name: "Cursed Dual Katana", r: "mythic" }, { name: "Dark Blade V1", r: "mythic" }, { name: "Dark Blade V2", r: "mythic" }, { name: "Dark Blade V3", r: "mythic" }
+        ];
+
+        const gunList = [
+            { name: "Slingshot", r: "common", rb: 2.0 }, { name: "Flintlock", r: "common", rb: 1.0 },
+            { name: "Musket", r: "uncommon", rb: 1.0 }, { name: "Refined Musket", r: "uncommon", rb: 1.0 }, { name: "Cannon", r: "uncommon", rb: 1.0 },
+            { name: "Bazooka", r: "rare", rb: 1.5 }, { name: "Kabucha", r: "rare", rb: 1.5 },
+            { name: "Acidum Rifle", r: "legendary", rb: 2.0 }, { name: "Bizarre Rifle", r: "legendary", rb: 2.0 }, { name: "Serpent Bow", r: "legendary", rb: 2.0 },
+            { name: "Soul Guitar", r: "mythic", rb: 5.0 }
+        ];
+
+        const fruitData = fruitList.map((f, i) => { let cost = 100 * Math.pow(4, i); return { ...f, cost, p: cost / 15 }; });
+        const swordData = swordList.map((s, i) => { let cost = 500 * Math.pow(6, i); return { ...s, cost, p: cost / 10 }; });
+        const gunData = gunList.map((g, i) => { let cost = 500 * Math.pow(10, 12) * Math.pow(10, i); return { ...g, cost }; });
+
+        function toggleShop(show) { 
+            document.getElementById('shop-modal').style.display = show ? 'block' : 'none'; 
+            if(show) renderShops();
+        }
+
+        function renderShops() {
+            renderList('fruit-shop', fruitData, 'buyFruit');
+            renderList('sword-shop', swordData, 'buySword');
+            renderList('gun-shop', gunData, 'buyGun');
+        }
+
+        function renderList(id, data, buyFunc) {
+            const container = document.getElementById(id); container.innerHTML = "";
+            data.filter(item => !owned.includes(item.name)).slice(0, 6).forEach(item => {
+                const div = document.createElement('div');
+                div.className = `item ${item.r}`;
+                let imgURL = images[item.name] || `https://api.dicebear.com/7.x/shapes/svg?seed=${item.name}`;
+                div.innerHTML = `
+                    <img src="${imgURL}">
+                    <b>${item.name}</b>
+                    <small>${formatMoney(item.cost)}</small>
+                    <button data-cost="${item.cost}" onclick="${buyFunc}('${item.name}', ${item.cost}, ${item.p || item.rb})" 
+                        ${money < item.cost ? 'disabled' : ''}>BUY</button>`;
+                container.appendChild(div);
+            });
+        }
+
+        function handleManualClick() {
+            if(currentUser) { money += basePower * boost; updateStatsOnly(); }
+        }
+
+        function buyFruit(name, cost, p) { if (money >= cost) { money -= cost; basePower += p; owned.push(name); renderShops(); updateStatsOnly(); saveData(); } }
+        function buySword(name, cost, p) { if (money >= cost) { money -= cost; autoPower += p; owned.push(name); renderShops(); updateStatsOnly(); saveData(); } }
+        function buyGun(name, cost, rb) { if (money >= cost) { money = 0; basePower = 1; autoPower = 0; owned = []; boost += rb; renderShops(); toggleShop(false); updateStatsOnly(); saveData(); } }
+        function rebirth() { money = 0; basePower = 1; autoPower = 0; owned = []; boost += 0.5; updateStatsOnly(); saveData(); }
+
+        setInterval(() => { 
+            if (currentUser && autoPower > 0) { 
+                money += (autoPower / 10) * boost; 
+                updateStatsOnly(); 
+            } 
+        }, 100);
+
+        setInterval(() => { if(currentUser) saveData(); }, 5000);
+    </script>
+</body>
+</html>
